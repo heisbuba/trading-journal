@@ -26,9 +26,13 @@ export const normalizeCurrency = text => {
 
 const detectCurrency = text => (/\$|usd/i.test(String(text ?? "")) ? "USD" : "NGN");
 
-const parseAmount = text => {
-  const value = parseFloat(normalizeDashes(text).replace(/[^0-9.\-]/g, ""));
-  return isNaN(value) ? null : value;
+const AMOUNT_UNITS = { k: 1e3, m: 1e6 };
+
+// Reads an amount such as "₦5,000", "5k" or "$1.5m"; null if unreadable
+export const parseAmount = text => {
+  const cleanedText = normalizeDashes(text).replace(/ngn|usd|[₦$,\s]/gi, "");
+  const match = /^(-?(?:\d+\.?\d*|\.\d+))([km])?$/i.exec(cleanedText);
+  return match ? Number(match[1]) * (AMOUNT_UNITS[match[2]?.toLowerCase()] ?? 1) : null;
 };
 
 export const formatMoney = (amount, currency) =>
