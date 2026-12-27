@@ -1,7 +1,7 @@
 import "./tag-input.js";
 import { byId, setStatus } from "./dom.js";
 import { requestApi, lockSession } from "./api.js";
-import { TRADE_FIELDS, escapeCsvValue, parsePercent, CURRENCY_SYMBOLS, normalizeCurrency, formatMoney, entryDateOf, computeHoldMinutes, formatDuration, calculateTrade, sum, average, formatPercent, escapeHtml, finalizeTrade, summarizeByCurrency, formatAverage, periodRange, PERIOD_OPTIONS_HTML, signClass, formatDateTime } from "./calc.js";
+import { TRADE_FIELDS, escapeCsvValue, parsePercent, CURRENCY_SYMBOLS, normalizeCurrency, formatMoney, entryDateOf, computeHoldMinutes, formatDuration, calculateTrade, sum, average, formatPercent, escapeHtml, finalizeTrade, parseAmount, summarizeByCurrency, formatAverage, periodRange, PERIOD_OPTIONS_HTML, signClass, formatDateTime } from "./calc.js";
 import { chartSlotsHtml, uploadChart, createChartActions } from "./chart-viewer.js";
 
 let trades = [];
@@ -319,6 +319,7 @@ function startEdit(trade) {
         : (trade[field] || "");
     }
   });
+  if (!trade.Review) fieldInput("Review").forEach(radio => (radio.checked = false));
   if (trade["Entry Size"] !== "") {
     fieldInput("Entry Size").value = CURRENCY_SYMBOLS[normalizeCurrency(trade.Currency)] + trade["Entry Size"];
   }
@@ -359,6 +360,7 @@ tradeForm.onsubmit = async event => {
   if (!trade.Entry || !trade.Ticker) return setStatus("Entry and Ticker are required");
   const holdMinutes = computeHoldMinutes(trade);
   if (holdMinutes != null && holdMinutes < 0) return setStatus("Exit is before entry. Check the Entry and Exit date/time");
+  if (trade["Entry Size"] && parseAmount(trade["Entry Size"]) == null) return setStatus("Entry size not understood. Try 5000, 5k or $50");
   finalizeTrade(trade);
   try {
     const editedId = editingTradeId;
