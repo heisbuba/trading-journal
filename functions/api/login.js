@@ -31,12 +31,13 @@ export async function onRequestPost({ env, request }) {
   const ip = request.headers.get("CF-Connecting-IP") || "x";
   const now = Date.now();
   await env.DB.prepare("DELETE FROM login_attempts WHERE ts<?").bind(now - 86400000).run();
-  const recent = await env.DB.prepare(
-    "SELECT COUNT(*) n FROM login_attempts WHERE ip=? AND ts>?"
+  // Records the attempt only if this IP has fewer than 5 in the last 15 minutes
+  const attempt = await env.DB.prepare(
+    "INSERT INTO login_attempts(ip,ts) SELECT ?1,?2 WHERE (SELECT COUNT(*) FROM login_attempts WHERE ip=?1 AND ts>?3)<5"
   )
-    .bind(ip, now - 900000)
-    .first();
-  if (recent.n >= 5) return jsonResponse({ error: "Too many attempts. Try again in 15 minutes." }, 429);
+    .bind(ip, now, now - 900000)
+    .run();
+  if (!attempt.meta.changes) return jsonResponse({ error: "Too many attempts. Try again in 15 minutes." }, 429);
 
   const requestBody = await request.json().catch(() => ({}));
 
@@ -48,10 +49,9 @@ export async function onRequestPost({ env, request }) {
       await signMessage(env.SECRET, env.PIN)
     );
 
-  if (!pinMatches) {
-    await env.DB.prepare("INSERT INTO login_attempts(ip,ts) VALUES(?,?)").bind(ip, now).run();
-    return jsonResponse({ error: "Wrong PIN" }, 401);
-  }
+  if (!pinMatches) return jsonResponse({ error: "Wrong PIN" }, 401);
+
+  await env.DB.prepare("DELETE FROM login_attempts WHERE ip=?").bind(ip).run();
 
   const expiry = String(now + 7 * 864e5);
   return jsonResponse(
