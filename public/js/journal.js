@@ -94,6 +94,8 @@ function breakdownBarsHtml(entries, labelOf, order) {
 }
 
 
+const TWO_COLUMN_NOTES_LENGTH = 600;
+const THREE_COLUMN_NOTES_LENGTH = 1500;
 const SEARCH_FIELDS = ["Ticker", "Strategy", "Tags", "Notes", "Review"];
 let searchTimer, searchQuery = "", sortColumn = "Date", sortDirection = -1, currentPage = 0, pageSize = 20, selectedPeriod = "all";
 const expandedTradeIds = new Set();
@@ -143,17 +145,24 @@ function tradeFactsHtml(trade, metrics) {
     .join("");
 }
 
+// Picks the notes column class from the note length
+function notesColumnClass(notes = "") {
+  if (notes.length > THREE_COLUMN_NOTES_LENGTH) return " three-columns";
+  if (notes.length > TWO_COLUMN_NOTES_LENGTH) return " two-columns";
+  return "";
+}
+
 function detailRowHtml({ trade, index, metrics }) {
   const tags = (trade.Tags || "").split(",").map(tag => tag.trim()).filter(Boolean);
   return (
-    `<tr class="detail-row" data-trade-id="${trade.id}"><td colspan="${TABLE_COLUMNS.length + 1}"><div class="detail-grid"><div>` +
+    `<tr class="detail-row" data-trade-id="${trade.id}"><td colspan="${TABLE_COLUMNS.length + 1}"><div class="detail-grid">` +
     `<dl class="facts">${tradeFactsHtml(trade, metrics)}</dl>` +
-    `<b>Notes</b><div class="notes-text">${trade.Notes ? escapeHtml(trade.Notes) : "<em>No notes for this trade.</em>"}</div>` +
+    `<div class="detail-notes"><b>Notes</b><div class="notes-text${notesColumnClass(trade.Notes)}">${trade.Notes ? escapeHtml(trade.Notes) : "<em>No notes for this trade.</em>"}</div>` +
     tags.map(tag => `<span class="tag">${escapeHtml(tag)}</span>`).join("") +
     `<div class="detail-actions">` +
     `<button type="button" class="secondary" data-trade-action="edit" data-index="${index}">Edit</button>` +
     `<button type="button" class="secondary" data-trade-action="delete" data-index="${index}">Delete</button></div>` +
-    `</div>${chartSlotsHtml(trade)}</td></tr>`
+    `</div>${chartSlotsHtml(trade)}</div></td></tr>`
   );
 }
 
