@@ -2,7 +2,7 @@
 const SLOT_COLUMN = { before: "before_image", after: "after_image" };
 const EXTENSIONS = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
 const MAX_BYTES = 5 * 1024 * 1024;
-const KEY_PATTERN = /^trades\/\d+\/[A-Za-z0-9]{1,30}_(before|after)_chart\.(png|jpg|webp)$/;
+const KEY_PATTERN = /^trades\/\d+\/[A-Za-z0-9]{1,30}(_\d+)?_(before|after)_chart\.(png|jpg|webp)$/;
 
 const jsonResponse = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -29,10 +29,10 @@ function readTarget(request) {
 const findTrade = (env, target) =>
   env.DB.prepare(`SELECT ${target.column} AS key, ticker FROM trades WHERE id=?`).bind(target.id).first();
 
-// trades/<id>/<ticker>_<slot>_chart.<ext>
+// trades/<id>/<ticker>_<timestamp>_<slot>_chart.<ext>
 function buildKey(trade, target, extension) {
   const ticker = String(trade.ticker ?? "").replace(/[^A-Za-z0-9]/g, "").slice(0, 30) || "trade";
-  return `trades/${target.id}/${ticker}_${target.slot}_chart.${extension}`;
+  return `trades/${target.id}/${ticker}_${Date.now()}_${target.slot}_chart.${extension}`;
 }
 
 export const onRequestGet = guarded(async ({ env, request }) => {
